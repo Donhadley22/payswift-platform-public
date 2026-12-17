@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="310" viewBox="0 0 920 310" role="img" aria-labelledby="title desc">
+<title id="title">PaySwift target architecture</title>
+<desc id="desc">The browser connects to CloudFront. CloudFront routes static files to private S3 and API requests through a VPC origin and internal ALB to EKS pods.</desc>
+<rect width="920" height="310" rx="18" fill="#0f172a"/>
+<text x="32" y="47" fill="#f8fafc" font-family="sans-serif" font-size="25" font-weight="700">PaySwift target architecture</text>
+<rect x="435" y="143" width="451" height="132" rx="14" fill="#172554" stroke="#60a5fa" stroke-dasharray="5 5"/>
+<text x="454" y="170" fill="#bfdbfe" font-family="sans-serif" font-size="15">AWS VPC · private subnets</text>
+<g fill="#1e293b" stroke="#94a3b8">
+<rect x="32" y="121" width="133" height="52" rx="9"/><rect x="224" y="121" width="143" height="52" rx="9"/>
+<rect x="465" y="70" width="189" height="52" rx="9"/><rect x="465" y="194" width="189" height="52" rx="9"/>
+<rect x="727" y="194" width="134" height="52" rx="9"/>
+</g>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0l7 3.5L0 7z" fill="#93c5fd"/></marker></defs>
+<g fill="none" stroke="#93c5fd" stroke-width="2" marker-end="url(#arrow)">
+<path d="M166 147h55"/><path d="M367 147h43V96h52"/><path d="M367 147h43v73h52"/><path d="M655 220h69"/>
+</g>
+<g fill="#f8fafc" font-family="sans-serif" font-size="16" text-anchor="middle">
+<text x="98" y="153">Browser</text><text x="296" y="153">CloudFront</text>
+<text x="560" y="101">Private S3 · React</text><text x="560" y="217">Internal ALB</text><text x="560" y="234" font-size="12">CloudFront VPC origin</text>
+<text x="794" y="217">EKS pods</text><text x="794" y="234" font-size="12">Auth and payment</text>
+</g>
+<g fill="#bfdbfe" font-family="sans-serif" font-size="12"><text x="174" y="138">HTTPS</text><text x="418" y="89">Static</text><text x="371" y="211">/api/*</text></g>
+</svg>

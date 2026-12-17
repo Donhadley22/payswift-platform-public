@@ -1,0 +1,55 @@
+name: Deploy Backend Microservices to EKS
+
+on:
+  push:
+    branches: [main]
+    paths: ["services/**", "k8s/**"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: eu-west-1
+  EKS_CLUSTER: payswift-eks
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [auth-service, payment-service]
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, Tag & Push Image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -t $ECR_REGISTRY/payswift/${{ matrix.service }}:$IMAGE_TAG ./services/${{ matrix.service }}
+          docker push $ECR_REGISTRY/payswift/${{ matrix.service }}:$IMAGE_TAG
+
+      - name: Update kubeconfig & Deploy to EKS
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER
+          kubectl apply -f k8s/namespaces.yaml
+          kubectl apply -f k8s/
+          kubectl set image deployment/${{ matrix.service }} ${{ matrix.service }}=$ECR_REGISTRY/payswift/${{ matrix.service }}:$IMAGE_TAG -n payswift-prod
+          kubectl rollout status deployment/${{ matrix.service }} -n payswift-prod --timeout=180s

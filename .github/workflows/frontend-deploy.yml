@@ -1,0 +1,56 @@
+name: Deploy Frontend to S3 & CloudFront
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: eu-west-1
+  EKS_CLUSTER: payswift-eks
+
+jobs:
+  deploy-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Fetch Live Backend ALB Endpoint from EKS
+        id: get-alb
+        run: |
+          aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER
+          ALB_DNS=$(kubectl get ingress payswift-api-ingress -n payswift-prod -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+          echo "api_url=https://example.cloudfront.net" >> $GITHUB_OUTPUT
+
+      - name: Setup Node & Build React App
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Compile Frontend with Backend API URL
+        working-directory: ./frontend
+        env:
+          VITE_API_URL: ${{ steps.get-alb.outputs.api_url }}
+        run: |
+          npm install
+          npm run build
+
+      - name: Sync Build to Private S3 Bucket
+        run: |
+          aws s3 sync ./frontend/dist s3://${{ secrets.S3_FRONTEND_BUCKET }} --delete
+
+      - name: Invalidate CloudFront Cache
+        run: |
+          aws cloudfront create-invalidation --distribution-id ${{ secrets.CLOUDFRONT_DIST_ID }} --paths "/*"
